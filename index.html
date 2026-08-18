@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌸 Para Mi Niña Bonita 💖</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;user-select:none}
+  body{
+    overflow:hidden;
+    font-family:'Arial Rounded MT Bold',sans-serif;
+    background:linear-gradient(180deg,#E8D5FF,#FCC6F2,#FFE8FC);
+    height:100vh;width:100vw;
+    touch-action:none;
+  }
+
+  /* Fondo animado */
+  .bg-stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .star{
+    position:absolute;
+    width:6px;height:6px;
+    background:white;border-radius:50%;
+    animation:twinkle 3s ease-in-out infinite;
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:.3;transform:scale(1)}
+    50%{opacity:1;transform:scale(1.5)}
+  }
+
+  /* Interfaz */
+  .ui{
+    position:fixed;top:0;left:0;right:0;
+    padding:15px 20px;
+    display:flex;justify-content:space-between;
+    z-index:100;
+    background:linear-gradient(180deg,rgba(168,85,247,.2),transparent);
+  }
+  .score-box,.level-box{
+    background:rgba(255,255,255,.9);
+    padding:10px 20px;
+    border-radius:50px;
+    font-size:20px;
+    font-weight:bold;
+    color:#7E22CE;
+    box-shadow:0 4px 15px rgba(168,85,247,.3);
+  }
+  .title{
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+    color:#A855F7;
+    text-shadow:0 2px 10px rgba(168,85,247,.3);
+    margin-top:10px;
+  }
+
+  /* Elementos que caen */
+  .falling-item{
+    position:absolute;
+    font-size:40px;
+    cursor:pointer;
+    filter:drop-shadow(0 0 10px rgba(255,255,255,.8));
+    transition:transform .1s;
+    z-index:10;
+  }
+  .falling-item:active{transform:scale(1.3)}
+
+  /* Efecto al tocar */
+  .pop{
+    position:absolute;
+    font-size:30px;
+    pointer-events:none;
+    animation:popAnim .6s ease-out forwards;
+    z-index:50;
+  }
+  @keyframes popAnim{
+    0%{transform:scale(1);opacity:1}
+    100%{transform:scale(2) translateY(-30px);opacity:0}
+  }
+
+  /* Mensaje bonito */
+  .love-msg{
+    position:fixed;
+    bottom:20px;
+    left:50%;transform:translateX(-50%);
+    font-size:16px;
+    color:#7E22CE;
+    font-weight:bold;
+    background:rgba(255,255,255,.8);
+    padding:10px 25px;
+    border-radius:50px;
+    z-index:100;
+    text-align:center;
+    box-shadow:0 4px 15px rgba(168,85,247,.2);
+  }
+
+  /* Pantalla inicial */
+  .start-screen{
+    position:fixed;inset:0;
+    background:linear-gradient(180deg,#E8D5FF,#FCC6F2);
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    z-index:200;
+    transition:opacity .8s ease;
+  }
+  .start-screen h1{
+    font-size:36px;
+    color:#7E22CE;
+    margin-bottom:20px;
+    text-align:center;
+  }
+  .start-screen p{
+    font-size:18px;
+    color:#A855F7;
+    margin-bottom:40px;
+    text-align:center;
+    padding:0 20px;
+  }
+  .start-btn{
+    padding:18px 50px;
+    font-size:24px;
+    font-weight:bold;
+    color:white;
+    background:linear-gradient(135deg,#A855F7,#EC4899);
+    border:none;border-radius:50px;
+    cursor:pointer;
+    box-shadow:0 8px 25px rgba(168,85,247,.4);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.05)}
+  }
+  .start-btn:hover{transform:scale(1.08)}
+</style>
+</head>
+<body>
+
+<!-- Pantalla de inicio -->
+<div class="start-screen" id="startScreen">
+  <h1>💖 Para Mi Niña Bonita 💖</h1>
+  <p>¡Toca los corazones y estrellitas que caen del cielo! 🌟<br>Cuantos más toques, más sube tu nivel ✨💜</p>
+  <button class="start-btn" onclick="startGame()">🎮 ¡Jugar!</button>
+</div>
+
+<!-- Fondo de estrellas -->
+<div class="bg-stars" id="bgStars"></div>
+
+<!-- Interfaz -->
+<div class="ui" id="gameUI" style="display:none">
+  <div class="score-box">💖 Puntos: <span id="score">0</span></div>
+  <div class="level-box">🌟 Nivel: <span id="level">1</span></div>
+</div>
+<div class="title" id="gameTitle" style="display:none">🌸 ¡Atrapa las estrellitas! 🌸</div>
+
+<!-- Área de juego -->
+<div id="gameArea" style="position:fixed;inset:0;z-index:5"></div>
+
+<!-- Mensaje bonito -->
+<div class="love-msg" id="loveMsg" style="display:none">💕 ¡Eres la más bonita del mundo! 💕</div>
+
+<script>
+let score = 0;
+let level = 1;
+let gameRunning = false;
+let spawnRate = 1200;
+let fallSpeed = 2.5;
+let spawnTimer;
+
+const items = ['❤️','💕','💗','💖','💘','⭐','🌟','✨','💫','🌸','🎀','💎','🌷','🦋','🌺'];
+const loveMessages = [
+  '💕 ¡Eres hermosa! 💕',
+  '💜 Te quiero mucho 💜',
+  '🌸 Eres mi niña bonita 🌸',
+  '💖 ¡Sigue así, eres genial! 💖',
+  '🎀 Eres especial 🎀',
+  '🌟 Brillas mucho 🌟',
+  '💗 Te adoro 💗',
+  '🌷 Mi flor más bonita 🌷',
+  '🦋 Vuela alto, princesa 🦋',
+  '💎 Tan brillante como un diamante 💎'
+];
+
+// Crear estrellas de fondo
+function createStars(){
+  const bg = document.getElementById('bgStars');
+  for(let i = 0; i < 40; i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.animationDelay = Math.random() * 3 + 's';
+    bg.appendChild(s);
+  }
+}
+
+// Cambiar mensaje bonito
+function changeLoveMsg(){
+  const msg = document.getElementById('loveMsg');
+  msg.textContent = loveMessages[Math.floor(Math.random() * loveMessages.length)];
+}
+
+// Crear objeto que cae
+function spawnItem(){
+  if(!gameRunning) return;
+  
+  const item = document.createElement('div');
+  item.className = 'falling-item';
+  item.textContent = items[Math.floor(Math.random() * items.length)];
+  item.style.left = Math.random() * (window.innerWidth - 50) + 'px';
+  item.style.top = '-50px';
+  
+  const size = 35 + Math.random() * 20;
+  item.style.fontSize = size + 'px';
+  
+  // Al tocarlo
+  const collect = (e) => {
+    e.preventDefault();
+    if(!item.parentNode) return;
+    
+    score += 10 + level;
+    document.getElementById('score').textContent = score;
+    
+    // Subir nivel
+    if(score >= level * 100){
+      level++;
+      document.getElementById('level').textContent = level;
+      fallSpeed += 0.3;
+      spawnRate = Math.max(400, spawnRate - 80);
+      changeLoveMsg();
+    }
+    
+    // Efecto bonito
+    const pop = document.createElement('div');
+    pop.className = 'pop';
+    pop.textContent = '✨';
+    pop.style.left = item.style.left;
+    pop.style.top = item.style.top;
+    document.getElementById('gameArea').appendChild(pop);
+    setTimeout(() => pop.remove(), 600);
+    
+    item.remove();
+  };
+  
+  item.addEventListener('touchstart', collect);
+  item.addEventListener('mousedown', collect);
+  
+  document.getElementById('gameArea').appendChild(item);
+  
+  // Animación de caída
+  let posY = -50;
+  const fall = () => {
+    if(!item.parentNode || !gameRunning) return;
+    posY += fallSpeed + (level * 0.15);
+    item.style.top = posY + 'px';
+    if(posY > window.innerHeight){
+      item.remove();
+    } else {
+      requestAnimationFrame(fall);
+    }
+  };
+  requestAnimationFrame(fall);
+  
+  // Siguiente objeto
+  spawnTimer = setTimeout(spawnItem, spawnRate + Math.random() * 500);
+}
+
+// Iniciar juego
+function startGame(){
+  document.getElementById('startScreen').style.opacity = '0';
+  setTimeout(() => {
+    document.getElementById('startScreen').style.display = 'none';
+  }, 800);
+  
+  document.getElementById('gameUI').style.display = 'flex';
+  document.getElementById('gameTitle').style.display = 'block';
+  document.getElementById('loveMsg').style.display = 'block';
+  
+  gameRunning = true;
+  spawnItem();
+  
+  // Cambiar mensaje cada rato
+  setInterval(changeLoveMsg, 8000);
+}
+
+// Inicializar
+createStars();
+</script>
+
+</body>
+</html>
